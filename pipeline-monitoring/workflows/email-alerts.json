@@ -1,0 +1,66 @@
+{
+  "id": "retail-email-alerts",
+  "name": "Retail incident email alerts",
+  "nodes": [
+    {
+      "id": "email-schedule",
+      "name": "Check for alerts",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } }
+    },
+    {
+      "id": "email-claim",
+      "name": "Claim email alert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [220, 0],
+      "parameters": { "operation": "executeQuery", "query": "SELECT * FROM claim_email_alert();", "options": {} },
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    },
+    {
+      "id": "email-send",
+      "name": "Send incident email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [440, 0],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "fromEmail": "={{ $json.recipient }}",
+        "toEmail": "={{ $json.recipient }}",
+        "subject": "={{ '[Retail pipeline] ' + $json.category + ': ' + $json.check_id }}",
+        "emailFormat": "text",
+        "text": "={{ ['Incident ' + $json.incident_id, 'Check: ' + $json.check_id, 'Category: ' + $json.category, '', $json.explanation, '', 'Review the incident before taking action.'].join(String.fromCharCode(10)) }}",
+        "options": { "appendAttribution": false }
+      },
+      "credentials": { "smtp": { "id": "retail-alert-gmail", "name": "Retail alert Gmail" } }
+    },
+    {
+      "id": "email-sent",
+      "name": "Record email sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [680, -80],
+      "parameters": { "operation": "executeQuery", "query": "SELECT finish_email_alert($1::bigint, true);", "options": { "queryReplacement": "={{ [ $('Claim email alert').item.json.queue_id ] }}" } },
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    },
+    {
+      "id": "email-failed",
+      "name": "Record email failure",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [680, 100],
+      "parameters": { "operation": "executeQuery", "query": "SELECT finish_email_alert($1::bigint, false);", "options": { "queryReplacement": "={{ [ $('Claim email alert').item.json.queue_id ] }}" } },
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    }
+  ],
+  "connections": {
+    "Check for alerts": { "main": [[{ "node": "Claim email alert", "type": "main", "index": 0 }]] },
+    "Claim email alert": { "main": [[{ "node": "Send incident email", "type": "main", "index": 0 }]] },
+    "Send incident email": { "main": [[{ "node": "Record email sent", "type": "main", "index": 0 }], [{ "node": "Record email failure", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "tags": []
+}

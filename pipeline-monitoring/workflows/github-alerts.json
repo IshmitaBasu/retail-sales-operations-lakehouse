@@ -1,0 +1,46 @@
+{
+  "id": "retail-github-alerts",
+  "name": "Retail incident GitHub alerts",
+  "nodes": [
+    {
+      "id": "github-schedule", "name": "Check for GitHub alerts",
+      "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0],
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } }
+    },
+    {
+      "id": "github-claim", "name": "Claim GitHub alert", "type": "n8n-nodes-base.postgres", "typeVersion": 2.5, "position": [220, 0],
+      "parameters": { "operation": "executeQuery", "query": "SELECT * FROM claim_github_alert();", "options": {} },
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    },
+    {
+      "id": "github-create", "name": "Create GitHub issue", "type": "n8n-nodes-base.github", "typeVersion": 1.1, "position": [440, 0],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "authentication": "accessToken", "resource": "issue", "operation": "create",
+        "owner": { "__rl": true, "mode": "name", "value": "={{ $json.repo_owner }}" },
+        "repository": { "__rl": true, "mode": "name", "value": "={{ $json.repo_name }}" },
+        "title": "={{ '[Retail pipeline] ' + $json.category + ': ' + $json.check_id }}",
+        "body": "={{ ['Incident ID: ' + $json.incident_id, 'Check: ' + $json.check_id, 'Category: ' + $json.category, '', $json.explanation, '', 'This is advisory guidance. Review before taking action.'].join(String.fromCharCode(10)) }}"
+      },
+      "credentials": { "githubApi": { "id": "retail-alert-github", "name": "Retail GitHub issues" } }
+    },
+    {
+      "id": "github-sent", "name": "Record GitHub issue", "type": "n8n-nodes-base.postgres", "typeVersion": 2.5, "position": [680, -80],
+      "parameters": { "operation": "executeQuery", "query": "SELECT finish_github_alert($1::bigint, true, $2::text);", "options": { "queryReplacement": "={{ [ $('Claim GitHub alert').item.json.queue_id, $json.html_url ] }}" } },
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    },
+    {
+      "id": "github-failed", "name": "Record GitHub failure", "type": "n8n-nodes-base.postgres", "typeVersion": 2.5, "position": [680, 100],
+      "parameters": { "operation": "executeQuery", "query": "SELECT finish_github_alert($1::bigint, false, NULL);", "options": { "queryReplacement": "={{ [ $('Claim GitHub alert').item.json.queue_id ] }}" } },
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    }
+  ],
+  "connections": {
+    "Check for GitHub alerts": { "main": [[{ "node": "Claim GitHub alert", "type": "main", "index": 0 }]] },
+    "Claim GitHub alert": { "main": [[{ "node": "Create GitHub issue", "type": "main", "index": 0 }]] },
+    "Create GitHub issue": { "main": [[{ "node": "Record GitHub issue", "type": "main", "index": 0 }], [{ "node": "Record GitHub failure", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "tags": []
+}

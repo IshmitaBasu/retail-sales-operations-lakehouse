@@ -4,7 +4,7 @@ sources:
   - name: retail_raw
     description: Deterministic synthetic retail snapshots loaded as Databricks Delta seed tables.
     database: workspace
-    schema: retail_raw
+    schema: "{{ var('retail_source_schema', 'retail_raw') }}"
     tables:
       - name: customers
         description: One row per synthetic customer.

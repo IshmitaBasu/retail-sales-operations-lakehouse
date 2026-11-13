@@ -1,0 +1,45 @@
+{
+  "id": "retail-dbt-incidents",
+  "name": "Retail dbt incident intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "retail-dbt",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "retail-webhook",
+      "name": "Receive dbt run",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "retail-dbt-incidents-webhook",
+      "credentials": {
+        "httpHeaderAuth": { "id": "retail-webhook-auth", "name": "Retail monitoring webhook" }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ingest_dbt_run($1::jsonb) AS result;",
+        "options": { "queryReplacement": "={{ [JSON.stringify($json.body)] }}" }
+      },
+      "id": "retail-ingest",
+      "name": "Record incident events",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [240, 0],
+      "credentials": {
+        "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" }
+      }
+    }
+  ],
+  "connections": {
+    "Receive dbt run": { "main": [[{ "node": "Record incident events", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "tags": []
+}

@@ -89,3 +89,19 @@ This roadmap controls implementation order. A stage is complete only when its st
 - [x] Review the complete Git diff and prepare the final repository-validation commit.
 
 **Complete when:** another person can understand the project, reproduce the transformation workflow, and see an honest portfolio demonstration.
+
+## Stage 9 — Pipeline monitoring and safe candidate validation
+
+- [x] Run local PostgreSQL, n8n, and Streamlit monitoring services in Docker.
+- [x] Deliver sanitized dbt test/build results to an authenticated n8n webhook.
+- [x] Group repeated failures into incidents, classify likely causes, and record rule-based triage guidance.
+- [x] Configure and test GitHub issue and Gmail alert dispatch without sending alerts for controlled test environments.
+- [x] Add an active n8n Error Trigger audit workflow and attach it to the intake, email, and GitHub workflows.
+- [x] Run repeatable duplicate, null, stale-data, and schema-change failure scenarios.
+- [x] Bind validation evidence to isolated Databricks candidates and fail closed for incomplete, stale, superseded, or mismatched evidence.
+- [x] Build and validate `retail_candidate_c088d050e383`: 305 dbt checks passed and its gate decision is eligible.
+- [x] Add a Streamlit operations dashboard and documented monitoring metrics.
+- [x] Keep OpenAI triage inactive to avoid API cost; troubleshooting remains rule based.
+- [x] Document the human-reviewed publication boundary for the existing multi-table Power BI Import model.
+
+**Complete when:** the local demonstration detects controlled data-quality failures, avoids repeated alerts, records candidate-bound validation evidence, and never changes production marts or refreshes Power BI automatically.

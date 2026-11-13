@@ -1,8 +1,8 @@
 # Retail Sales & Operations Analytics Lakehouse
 
-> **Status:** Complete — all eight portfolio stages are finished. The four-page Power BI report is accepted with the documented visual limitations; this remains a learning project rather than a production implementation.
+> **Status:** Complete — all nine portfolio stages are finished. The local monitoring extension includes incident detection and isolated candidate validation; production publication remains human reviewed.
 
-A small analytics-engineering portfolio project using synthetic retail order, product, customer, and fulfilment data. The project demonstrates dbt transformations on Databricks Delta tables, one verified incremental `MERGE` workflow, tested dimensional marts, generated documentation, and a four-page Power BI Desktop report over certified models.
+A small analytics-engineering portfolio project using synthetic retail order, product, customer, and fulfilment data. The project demonstrates dbt transformations on Databricks Delta tables, one verified incremental `MERGE` workflow, tested dimensional marts, generated documentation, a four-page Power BI Desktop report, and local n8n-driven incident monitoring over dbt results.
 
 This is a non-commercial learning project built on Databricks Free Edition. It is not a production retail, finance, inventory, or fulfilment system and contains no real customer data.
 
@@ -44,6 +44,7 @@ The first release will answer:
 - Generated dbt documentation.
 - A four-page interactive Power BI Desktop report using only certified marts.
 - Reproducible setup, validation, security, and limitation notes.
+- Local incident detection, triage, GitHub/email alerts, and candidate validation evidence.
 
 ## Architecture
 
@@ -55,6 +56,13 @@ flowchart LR
     S --> I[dbt intermediate models]
     I --> M[(Certified dimensions and facts)]
     M --> P[Power BI Desktop]
+    S --> T[dbt tests and build results]
+    I --> T
+    M --> T
+    T --> N[n8n incident monitoring]
+    N --> O[(PostgreSQL incident history)]
+    N --> A[GitHub and email alerts]
+    O --> D[Streamlit operations dashboard]
 ```
 
 The detailed design contract is in [docs/architecture.md](./docs/architecture.md). The implementation order and completion criteria are in [PROJECT-ROADMAP.md](./PROJECT-ROADMAP.md).
@@ -65,6 +73,7 @@ The detailed design contract is in [docs/architecture.md](./docs/architecture.md
 - dbt Core with the `dbt-databricks` adapter.
 - Databricks Free Edition, Unity Catalog, Delta Lake, and a serverless SQL warehouse.
 - Power BI Desktop in Import mode.
+- Docker, PostgreSQL, n8n, Streamlit, GitHub API, and Gmail SMTP for local pipeline monitoring.
 - Git and GitHub for version control and portfolio documentation.
 
 ## Security boundary
@@ -85,7 +94,23 @@ models/marts/         Certified dimensions and facts
 powerbi/              Sanitized report artifacts
 scripts/              Data-generation and validation utilities
 tests/                Singular dbt business-rule tests
+pipeline-monitoring/  Local incident monitoring, n8n workflows, gate, and dashboard
 ```
+
+## Pipeline monitoring demonstration
+
+The local monitoring stack detects dbt failures before a candidate is considered for review, groups repeated failures into one incident, records rule-based troubleshooting guidance, and sends GitHub and email alerts for non-test environments. It also records n8n workflow failures through an Error Trigger audit workflow.
+
+The validated candidate `retail_candidate_c088d050e383` completed 305 dbt checks successfully and received an eligible gate decision. This decision is not an automatic release: the current Power BI Import model reads multiple production mart tables directly, so an automated multi-table swap could expose mixed versions. Production marts and Power BI refresh remain behind human approval.
+
+Start the local services and open the operations dashboard:
+
+```powershell
+cd pipeline-monitoring
+docker compose up -d
+```
+
+Open n8n at http://localhost:5678 and the dashboard at http://localhost:8501. See [pipeline-monitoring/README.md](./pipeline-monitoring/README.md) for setup, scenarios, gate operation, metrics, and limitations.
 
 ## Current validation
 

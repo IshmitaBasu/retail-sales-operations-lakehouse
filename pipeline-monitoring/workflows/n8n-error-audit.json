@@ -1,0 +1,30 @@
+{
+  "name": "Retail monitoring n8n error audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "retail-error-trigger",
+      "name": "n8n Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO n8n_workflow_errors(execution_id, workflow_id, workflow_name, last_node, error_summary, payload) VALUES ($1,$2,$3,$4,$5,$6::jsonb);",
+        "options": { "queryReplacement": "={{ [$json.execution?.id ? String($json.execution.id) : null, $json.workflow?.id ? String($json.workflow.id) : null, $json.workflow?.name || null, $json.execution?.lastNodeExecuted || null, $json.execution?.error?.message || 'n8n execution failed', JSON.stringify({retryOf: $json.execution?.retryOf || null})] }}" }
+      },
+      "id": "retail-error-record",
+      "name": "Record n8n failure",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [250, 0],
+      "credentials": { "postgres": { "id": "retail-monitoring-postgres", "name": "Retail monitoring Postgres" } }
+    }
+  ],
+  "connections": { "n8n Error Trigger": { "main": [[{ "node": "Record n8n failure", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "tags": []
+}

@@ -1,0 +1,7 @@
+name: retail_monitoring_scenarios
+version: 1.0.0
+config-version: 2
+profile: retail_sales_operations_lakehouse
+test-paths: ["tests"]
+model-paths: ["models"]
+clean-targets: ["target"]
